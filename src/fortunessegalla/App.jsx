@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import MultiplierReel from "./MultiplierReel.jsx";
-import { applyRoundMultiplier, createMultiplierSpin } from "./multiplierReel.js";
-
-const SYMBOLS = ["🐉", "🍀", "💰", "🔔", "🍒", "⭐", "💎"];
+import SlotGrid from "./SlotGrid.jsx";
+import { createMultiplierSpin } from "./multiplierReel.js";
+import {
+  calculateWinWithHighlights, createGuaranteedWinGrid, createRandomGrid,
+  drawSpecialTarget, getRandomSymbol, GUARANTEED_COST, SPECIAL_SPINS,
+} from "./gameRules.js";
 
 const BET_VALUES = [
   0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8, 3.2, 3.6, 4.0,
@@ -12,41 +15,8 @@ const BET_VALUES = [
 
 const AUTOSPIN_OPTIONS = [10, 30, 80, 1000];
 
-function getRandomSymbol() {
-  return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
-}
-
-function createRandomGrid() {
-  return Array.from({ length: 3 }).map(() =>
-    Array.from({ length: 3 }).map(() => getRandomSymbol())
-  );
-}
-
-function createGuaranteedWinGrid() {
-  const grid = createRandomGrid();
-  const lineType = Math.floor(Math.random() * 5); // 0-2 rows, 3 diag1, 4 diag2
-  const targetSymbol = SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
-
-  if (lineType <= 2) {
-    const r = lineType;
-    grid[r][0] = targetSymbol;
-    grid[r][1] = Math.random() < 0.15 ? "💎" : targetSymbol;
-    grid[r][2] = Math.random() < 0.15 ? "💎" : targetSymbol;
-  } else if (lineType === 3) {
-    grid[0][0] = targetSymbol;
-    grid[1][1] = Math.random() < 0.15 ? "💎" : targetSymbol;
-    grid[2][2] = Math.random() < 0.15 ? "💎" : targetSymbol;
-  } else {
-    grid[0][2] = targetSymbol;
-    grid[1][1] = Math.random() < 0.15 ? "💎" : targetSymbol;
-    grid[2][0] = Math.random() < 0.15 ? "💎" : targetSymbol;
-  }
-
-  return grid;
-}
-
 export default function SlotMachine() {
-  const [grid, setGrid] = useState(() => createRandomGrid());
+  const [board, setBoard] = useState(() => ({ grid: createRandomGrid(), id: 0 }));
 
   const [balance, setBalance] = useState(1000);
   const [betIndex, setBetIndex] = useState(5);
@@ -104,17 +74,7 @@ export default function SlotMachine() {
   const bgMusicRef = useRef(null);
   const bgMusicStartedRef = useRef(false);
 
-  const SYMBOL_PRIZES = {
-    "⭐": 0.2,
-    "🍒": 0.5,
-    "💰": 0.75,
-    "🔔": 1,
-    "🍀": 2,
-    "🐉": 4,
-    "💎": 8,
-  };
-
-  const effectiveBet = guaranteedWinEnabled ? bet * 5 : bet;
+  const effectiveBet = guaranteedWinEnabled ? bet * GUARANTEED_COST : bet;
 
   useEffect(() => {
     spinSoundRef.current = new Audio("/sounds/spin.mp3");
@@ -200,68 +160,6 @@ export default function SlotMachine() {
     guaranteedWinEnabledRef.current = guaranteedWinEnabled;
   }, [guaranteedWinEnabled]);
 
-  function calculateWinWithHighlights(finalGrid, baseBet, mult) {
-    let payout = 0;
-    const winCells = new Set();
-
-    const markLine = (coords) => {
-      coords.forEach(([r, c]) => {
-        winCells.add(`${r}-${c}`);
-      });
-    };
-
-    for (let r = 0; r < 3; r++) {
-      const row = finalGrid[r];
-      const nonWild = row.filter((s) => s !== "💎");
-
-      if (nonWild.length === 0) {
-        payout += baseBet * SYMBOL_PRIZES["💎"];
-        markLine([[r, 0], [r, 1], [r, 2]]);
-        continue;
-      }
-
-      const target = nonWild[0];
-      const allEqual = nonWild.every((s) => s === target);
-
-      if (allEqual) {
-        payout += baseBet * SYMBOL_PRIZES[target];
-        markLine([[r, 0], [r, 1], [r, 2]]);
-      }
-    }
-
-    const diag1 = [finalGrid[0][0], finalGrid[1][1], finalGrid[2][2]];
-    const nonWildDiag1 = diag1.filter((s) => s !== "💎");
-    if (nonWildDiag1.length === 0) {
-      payout += baseBet * SYMBOL_PRIZES["💎"];
-      markLine([[0, 0], [1, 1], [2, 2]]);
-    } else {
-      const target = nonWildDiag1[0];
-      const allEqual = nonWildDiag1.every((s) => s === target);
-      if (allEqual) {
-        payout += baseBet * SYMBOL_PRIZES[target];
-        markLine([[0, 0], [1, 1], [2, 2]]);
-      }
-    }
-
-    const diag2 = [finalGrid[0][2], finalGrid[1][1], finalGrid[2][0]];
-    const nonWildDiag2 = diag2.filter((s) => s !== "💎");
-    if (nonWildDiag2.length === 0) {
-      payout += baseBet * SYMBOL_PRIZES["💎"];
-      markLine([[0, 2], [1, 1], [2, 0]]);
-    } else {
-      const target = nonWildDiag2[0];
-      const allEqual = nonWildDiag2.every((s) => s === target);
-      if (allEqual) {
-        payout += baseBet * SYMBOL_PRIZES[target];
-        markLine([[0, 2], [1, 1], [2, 0]]);
-      }
-    }
-
-    payout = applyRoundMultiplier(payout, mult);
-
-    return { payout, winCells };
-  }
-
   useEffect(() => {
     if (!winOverlay.visible) return;
 
@@ -285,19 +183,27 @@ export default function SlotMachine() {
     };
   }, [winOverlay.visible, winOverlay.finalAmount]);
 
-  function buildFinalGrid() {
-    if (guaranteedWinEnabledRef.current) {
-      return createGuaranteedWinGrid();
-    }
-    return createRandomGrid();
+  // Only the destination grid is scored. Filler pages scroll past during the fall.
+  function cascade(grid, duration, onSettled, target = null) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Each later reel travels one extra grid before it stops.
+    const turns = duration < 1000 ? (reduced ? 5 : 6) : (reduced ? 7 : 10);
+    const fillers = target ? [] : Array.from({ length: turns - 1 }, () => createRandomGrid());
+    setBoard((last) => ({
+      id: last.id + 1, previous: last.grid, grid, fillers, duration, target,
+    }));
+    timeoutRef.current = setTimeout(() => {
+      setBoard((last) => ({ id: last.id, grid }));
+      onSettled();
+    }, duration);
   }
 
   function spin() {
     if (spinningRef.current) return;
 
-    const spinCost = guaranteedWinEnabledRef.current
-      ? betRef.current * 5
-      : betRef.current;
+    const baseBet = betRef.current;
+    const guaranteed = guaranteedWinEnabledRef.current;
+    const spinCost = guaranteed ? baseBet * GUARANTEED_COST : baseBet;
 
     if (balanceRef.current < spinCost) {
       if (autoSpinRemainingRef.current > 0) setAutoSpinRemaining(0);
@@ -333,19 +239,14 @@ export default function SlotMachine() {
       return next;
     });
 
-    const frames = turbo ? 10 : 16;
-    const frameDelay = turbo ? 70 : 100;
-    const baseSpinDuration = frames * frameDelay;
-
-    let frame = 0;
+    const baseSpinDuration = turbo ? 700 : 1600;
     clearTimeout(timeoutRef.current);
 
-    const triggerSpecial = Math.random() < 0.05;
-    const triggerThreat = !triggerSpecial && Math.random() < 0.07;
+    const targetSymbol = drawSpecialTarget();
+    const triggerThreat = !targetSymbol && Math.random() < 0.07;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const reelResult = createMultiplierSpin(Math.random, multiplierReelRef.current, reducedMotion);
-    // The payout uses the exact same stop position as the visible strip.
-    const rolledMultiplier = reelResult.multiplier;
+    const round = { baseBet, spinCost, multiplier: reelResult.multiplier };
     const nextReel = {
       ...reelResult,
       id: multiplierReelRef.current.id + 1,
@@ -359,160 +260,59 @@ export default function SlotMachine() {
       setThreatEventActive(true);
       threatTimeoutRef.current = setTimeout(() => {
         setThreatEventActive(false);
-      }, Math.max(250, frameDelay * (frames - 3)));
+      }, baseSpinDuration - (turbo ? 210 : 300));
     }
 
-    function frameStep() {
-      setGrid(createRandomGrid());
+    const finalGrid = guaranteed && !targetSymbol ? createGuaranteedWinGrid() : createRandomGrid();
+    cascade(finalGrid, baseSpinDuration, () => {
+      setThreatEventActive(false);
+      setRoundMultiplier(round.multiplier);
+      setIsMultiplierSpinning(false);
 
-      frame++;
-      if (frame < frames) {
-        timeoutRef.current = setTimeout(frameStep, frameDelay);
-      } else {
-        const finalGrid = buildFinalGrid();
-        setGrid(finalGrid);
-        setThreatEventActive(false);
-        setRoundMultiplier(rolledMultiplier);
-        setIsMultiplierSpinning(false);
-
-        if (triggerSpecial) {
-          const nonWildSymbols = SYMBOLS.filter((s) => s !== "💎");
-          const targetSymbol =
-            nonWildSymbols[Math.floor(Math.random() * nonWildSymbols.length)];
-
-          const eventState = {
-            active: true,
-            phase: "fading",
-            targetSymbol,
-            spinsLeft: 6,
-          };
-          setSpecialEvent(eventState);
-
-          playSpecialEventSound();
-          startSpecialFading(eventState, finalGrid, rolledMultiplier, spinCost);
-        } else {
-          const { payout, winCells } = calculateWinWithHighlights(
-            finalGrid,
-            spinCost,
-            rolledMultiplier
-          );
-          finishSpinWithPayout(finalGrid, payout, winCells, spinCost);
-        }
-      }
-    }
-
-    timeoutRef.current = setTimeout(frameStep, frameDelay);
-  }
-
-  function startSpecialFading(initialState, baseGrid, activeMultiplier, spinCost) {
-    let state = { ...initialState };
-    let currentGrid = baseGrid;
-
-    const spinForeverStep = () => {
-      currentGrid = createRandomGrid();
-      setGrid(currentGrid);
-
-      if (state.active && state.phase === "fading") {
-        timeoutRef.current = setTimeout(spinForeverStep, 250);
-      }
-    };
-
-    timeoutRef.current = setTimeout(spinForeverStep, 0);
-
-    setTimeout(() => {
-      state = { ...state, phase: "active" };
-      setSpecialEvent(state);
-      runSpecialEventActive(state, currentGrid, activeMultiplier, spinCost);
-    }, 1500);
-  }
-
-  function runSpecialEventActive(initialState, initialGrid, activeMultiplier, spinCost) {
-    let state = { ...initialState };
-    let currentGrid = initialGrid;
-    const slowDelay = 450;
-
-    const spinStep = () => {
-      if (!state.active || state.spinsLeft <= 0) {
-        const { payout, winCells } = calculateWinWithHighlights(
-          currentGrid,
-          spinCost,
-          activeMultiplier
-        );
-        finishSpinWithPayout(currentGrid, payout, winCells, spinCost);
-
-        setSpecialEvent({
-          active: false,
-          phase: "none",
-          targetSymbol: null,
-          spinsLeft: 0,
-        });
-
-        stopSpecialEventSound();
+      if (!targetSymbol) {
+        finishSpinWithPayout(finalGrid, round);
         return;
       }
 
-      const newGrid = currentGrid.map((row) =>
-        row.map((sym) => {
-          if (sym === state.targetSymbol || sym === "💎") return sym;
-          return getRandomSymbol();
-        })
-      );
+      const eventState = {
+        active: true,
+        phase: "fading",
+        targetSymbol,
+        spinsLeft: SPECIAL_SPINS,
+      };
+      setSpecialEvent(eventState);
+      playSpecialEventSound();
 
-      currentGrid = newGrid;
-      setGrid(newGrid);
+      const initialGrid = createRandomGrid();
+      cascade(initialGrid, 1500, () => {
+        runSpecialEventActive({ ...eventState, phase: "active" }, initialGrid, round);
+      });
+    });
+  }
 
-      const allMatch = newGrid.every((row) =>
-        row.every((sym) => sym === state.targetSymbol || sym === "💎")
-      );
+  function runSpecialEventActive(state, currentGrid, round) {
+    setSpecialEvent(state);
+    const isLocked = (symbol) => symbol === state.targetSymbol || symbol === "💎";
+    const newGrid = currentGrid.map((row) =>
+      row.map((symbol) => isLocked(symbol) ? symbol : getRandomSymbol())
+    );
 
-      if (allMatch) {
-        const { payout, winCells } = calculateWinWithHighlights(
-          newGrid,
-          spinCost,
-          activeMultiplier
-        );
-        const boosted = Math.round(payout * 10 * 100) / 100;
-        finishSpinWithPayout(newGrid, boosted, winCells, spinCost);
-
-        setSpecialEvent({
-          active: false,
-          phase: "none",
-          targetSymbol: null,
-          spinsLeft: 0,
-        });
-
-        stopSpecialEventSound();
+    cascade(newGrid, 450, () => {
+      const allMatch = newGrid.every((row) => row.every(isLocked));
+      if (!allMatch && state.spinsLeft > 1) {
+        runSpecialEventActive({ ...state, spinsLeft: state.spinsLeft - 1 }, newGrid, round);
         return;
       }
 
-      state = { ...state, spinsLeft: state.spinsLeft - 1 };
-      setSpecialEvent(state);
-
-      if (state.spinsLeft > 0) {
-        timeoutRef.current = setTimeout(spinStep, slowDelay);
-      } else {
-        const { payout, winCells } = calculateWinWithHighlights(
-          newGrid,
-          spinCost,
-          activeMultiplier
-        );
-        finishSpinWithPayout(newGrid, payout, winCells, spinCost);
-
-        setSpecialEvent({
-          active: false,
-          phase: "none",
-          targetSymbol: null,
-          spinsLeft: 0,
-        });
-
-        stopSpecialEventSound();
-      }
-    };
-
-    timeoutRef.current = setTimeout(spinStep, slowDelay);
+      finishSpinWithPayout(newGrid, round, allMatch);
+      setSpecialEvent({ active: false, phase: "none", targetSymbol: null, spinsLeft: 0 });
+      stopSpecialEventSound();
+    }, state.targetSymbol);
   }
 
-  function finishSpinWithPayout(finalGrid, payout, winCells, spinCost) {
+  function finishSpinWithPayout(finalGrid, round, fullBonus = false) {
+    const { spinCost } = round;
+    const { payout, winCells } = calculateWinWithHighlights(finalGrid, round, fullBonus);
     setHighlightedCells(winCells);
     setLastWin(payout);
 
@@ -576,8 +376,6 @@ export default function SlotMachine() {
   const cardBgClass = dangerTheme
     ? "bg-gradient-to-br from-red-900 to-red-700 border-red-400"
     : "bg-gradient-to-br from-blue-900 to-purple-800 border-blue-400";
-
-  const gridBgClass = dangerTheme ? "bg-red-950/60" : "bg-blue-950/50";
 
   const handleBetDown = () => {
     setBetIndex((idx) => Math.max(0, idx - 1));
@@ -689,34 +487,7 @@ export default function SlotMachine() {
               multiplier={roundMultiplier}
               isSpinning={isMultiplierSpinning}
             />
-            <div className={`grid grid-rows-3 gap-2 ${gridBgClass} p-3 rounded-lg`}>
-              {grid.map((row, r) => (
-                <div key={r} className="grid grid-cols-3 gap-2">
-                  {row.map((sym, c) => {
-                    const key = `${r}-${c}`;
-                    const isHighlighted = highlightedCells.has(key);
-                    return (
-                      <div
-                        key={c}
-                        className={`aspect-square min-w-0 flex items-center justify-center text-3xl rounded-lg bg-gradient-to-br from-pink-600/30 to-purple-800/30 border-2 ${
-                          sym === "💎"
-                            ? "border-yellow-400"
-                            : dangerTheme
-                            ? "border-red-400/80"
-                            : "border-blue-500/60"
-                        } ${
-                          isHighlighted
-                            ? "ring-4 ring-yellow-300 shadow-[0_0_20px_rgba(250,204,21,0.9)] animate-pulse"
-                            : ""
-                        }`}
-                      >
-                        {sym}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            <SlotGrid board={board} danger={dangerTheme} highlightedCells={highlightedCells} />
 
             <div className="mt-3 flex items-center justify-center gap-3">
               <span className="text-xs text-yellow-100/80">Ganho Certo</span>
@@ -737,9 +508,13 @@ export default function SlotMachine() {
           </div>
 
           <div className="mb-4 text-center">
-            {lastWin > 0 ? (
+            {isSpinning ? (
+              <span className="inline-block px-3 py-1 rounded-full bg-blue-950/60 text-yellow-100 text-xs">
+                {isEventActive ? `Cartinha ${specialEvent.targetSymbol} · ${specialEvent.spinsLeft} giros` : "Girando…"}
+              </span>
+            ) : lastWin > 0 ? (
               <span className="inline-block px-3 py-1 rounded-full bg-yellow-300 text-purple-800 font-bold text-sm shadow-md">
-                Ganhou nesta rodada: R$ {lastWin.toFixed(2)}
+                Prêmio da rodada R$ {lastWin.toFixed(2)}
               </span>
             ) : (
               <span className="inline-block px-3 py-1 rounded-full bg-gray-700 text-gray-200 text-xs">
@@ -758,12 +533,12 @@ export default function SlotMachine() {
 
             <div className="flex flex-col items-center">
               <span className="text-[10px] text-gray-300">
-                Aposta {guaranteedWinEnabled ? "(x5)" : ""}
+                {guaranteedWinEnabled ? "Custo do giro" : "Aposta"}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleBetDown}
-                  disabled={betIndex === 0}
+                  disabled={isSpinning || betIndex === 0}
                   className="w-6 h-6 flex items-center justify-center rounded-full bg-blue-700 border border-purple-300 shadow-md text-xs disabled:opacity-40"
                 >
                   −
@@ -773,7 +548,7 @@ export default function SlotMachine() {
                 </span>
                 <button
                   onClick={handleBetUp}
-                  disabled={betIndex === BET_VALUES.length - 1}
+                  disabled={isSpinning || betIndex === BET_VALUES.length - 1}
                   className="w-6 h-6 flex items-center justify-center rounded-full bg-blue-700 border border-purple-300 shadow-md text-xs disabled:opacity-40"
                 >
                   +

@@ -6,7 +6,7 @@ Evento especial dramático com mudança de cor e spins lentos (soltou cartinhakk
 Sistema de AutoSpin com quantidades fixas de giros.
 
 Funcionalidades principais
-Grid 3x3 animado com símbolos aleatórios a cada spin.
+Grade 3x3 com queda em cascata. As colunas param da esquerda para a direita, em sincronia com o carrossel. Somente a grade final entra no cálculo do prêmio.
 Tabela de prêmios por símbolo, com WILD substituindo outros símbolos em linhas e diagonais.
 Faixa de multiplicadores acima dos slots, sorteada a cada rodada.
 Quando um número para exatamente no centro, três multiplicadores ficam visíveis e o ganho é multiplicado pelo número central.
@@ -17,7 +17,20 @@ As chances de cada número são: 1x = 60%, 2x = 25%, 5x = 10%, 10x = 4%, 25x = 0
 Há 50% de chance de parar no centro, configurável em MULTIPLIER_CENTER_CHANCE. Assim, a chance por rodada de ativar 25x é 0,45%, e de ativar 50x é 0,05%; é necessário haver um ganho para receber um prêmio.
 A variável roundMultiplier guarda o número central ou null quando não há multiplicador. A regra também se aplica ao Turbo, AutoSpin e ao prêmio do evento especial.
 
--- "Soltar Cartinha" (5% de chance): --
+### Probabilidades da simulação
+
+Cada casa comum tem 6% de chance de receber um WILD. Os outros seis símbolos dividem os 94% restantes em partes iguais. As probabilidades são fixas em todos os giros, incluindo Turbo e AutoSpin.
+
+| Modo | RTP teórico | Qualquer prêmio | Prêmio acima do custo |
+| --- | ---: | ---: | ---: |
+| Normal | 95,85% | 25,92% | 12,96% |
+| Ganho Certo | 95,97% | 99,96% | 22,28% |
+
+As porcentagens consideram o carrossel e a cartinha. O RTP é o prêmio bruto médio dividido pelo custo por giro. No Ganho Certo, o custo é 5 vezes a aposta base e os prêmios usam a aposta base. Fora da cartinha, uma das cinco linhas recebe um símbolo sorteado uniformemente entre os sete. A segunda e a terceira casas dessa linha têm, cada uma, 5% de chance de substituição por WILD.
+
+As regras ficam em `src/fortunessegalla/gameRules.js`.
+
+### Soltar Cartinha (1% de chance)
 Escolhe um símbolo alvo.
 Fundo e card vão gradualmente do azul para o vermelho.
 Símbolos giram devagar até no máximo 6 vezes.
@@ -51,13 +64,13 @@ JavaScript puro para lógica de jogo, randomização e timers (setTimeout, reque
 Estrutura principal do código
 App.jsx
 
-Estado do jogo: grid, balance, betIndex, lastWin, roundMultiplier, multiplierReel.
+Estado do jogo: board, balance, betIndex, lastWin, roundMultiplier, multiplierReel.
 Controle de animações: isSpinning, turbo, specialEvent, winOverlay.
 Lógica de AutoSpin: autoSpinRemaining + refs para evitar closures desatualizadas.
 
 Funções principais:
 spin() – controla um giro completo e decide se ativa o evento.
-startSpecialFading() – fase de transição de cor e spins lentos contínuos.
+cascade() – anima a queda dos símbolos no giro e na transição para a cartinha. Com movimento reduzido, o percurso é menor e sem quique.
 runSpecialEventActive() – fase que trava símbolos alvo/WILD e tenta fechar em 6 giros.
 calculateWinWithHighlights() – calcula payout por linhas e diagonais, marcando células vencedoras.
 finishSpinWithPayout() – atualiza saldo, lastWin, overlays e agenda próximos AutoSpins.

@@ -1,0 +1,138 @@
+.slot-grid {
+  --rim: #4187ecaa;
+  --panel: #121448a6;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  aspect-ratio: 1;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: inset 0 3px 12px #04062170;
+  user-select: none;
+}
+
+.slot-grid.is-danger {
+  --rim: #ff7979ba;
+  --panel: #480920b3;
+}
+
+.slot-column {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+}
+
+.slot-track {
+  position: absolute;
+  inset: 0;
+}
+
+.slot-page {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  height: 100%;
+}
+
+.slot-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 4px;
+  overflow: hidden;
+  border: 2px solid var(--rim);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #db27774d, #6b21a84d);
+  box-shadow: inset 0 2px 3px #ffffff12, inset 0 -3px 5px #17094240;
+  font-size: clamp(1.75rem, 9vw, 2.25rem);
+  line-height: 1;
+}
+
+.slot-tile span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  text-shadow: 0 3px 4px #12063855;
+}
+
+.slot-tile.is-wild,
+.slot-tile.is-locked {
+  border-color: #facc15;
+}
+
+.slot-tile.is-winning {
+  border-color: #fff2a6;
+  box-shadow: 0 0 0 3px #fde047, inset 0 0 18px #facc1555;
+  animation: slot-glow 1s ease-in-out infinite alternate;
+}
+
+/* The last column lands at the same time as the multiplier. */
+.slot-track.is-rolling {
+  --delay: calc(var(--duration) * .055 * var(--col));
+  --roll-time: calc(var(--duration) * (.68 + .105 * var(--col)));
+  animation: slot-roll var(--roll-time) var(--delay) both;
+  will-change: transform;
+}
+
+@keyframes slot-roll {
+  0% {
+    transform: translate3d(0, var(--travel), 0);
+    animation-timing-function: cubic-bezier(.18, 0, .68, .65);
+  }
+  64% {
+    transform: translate3d(0, calc(var(--travel) * .14), 0);
+    animation-timing-function: cubic-bezier(.32, .65, .56, 1);
+  }
+  84% {
+    transform: translate3d(0, 2.7%, 0);
+    animation-timing-function: ease-out;
+  }
+  93% { transform: translate3d(0, -.85%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.slot-track.is-rolling .slot-page:first-child .slot-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #fffbca85, transparent 80%);
+  animation: slot-land var(--roll-time) var(--delay) both;
+}
+
+@keyframes slot-land {
+  0%, 77%, 100% { opacity: 0; }
+  85% { opacity: .65; }
+}
+
+.slot-replace {
+  animation: slot-drop 290ms calc(45ms * var(--col) + 25ms * (2 - var(--row))) both;
+}
+
+@keyframes slot-drop {
+  0% { transform: translateY(-100%); }
+  76% { transform: translateY(8%); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes slot-glow {
+  to { box-shadow: 0 0 0 2px #facc15, inset 0 0 28px #facc1522; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot-track.is-rolling {
+    animation-name: slot-slide;
+    animation-timing-function: cubic-bezier(.22, .12, .55, 1);
+  }
+
+  .slot-track.is-rolling .slot-page:first-child .slot-tile::after,
+  .slot-tile.is-winning,
+  .slot-replace {
+    animation: none;
+    content: none;
+  }
+}
+
+@keyframes slot-slide {
+  from { transform: translateY(var(--travel)); }
+  to { transform: translateY(0); }
+}

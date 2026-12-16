@@ -36,7 +36,7 @@ export default function MultiplierReel({ reel, multiplier, isSpinning }) {
           ))}
         </div>
       </div>
-      <p className="multiplier-reel__status" role="status">{status}</p>
+      <span className="sr-only" role="status">{status}</span>
     </section>
   );
 }

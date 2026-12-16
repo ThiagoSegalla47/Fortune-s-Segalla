@@ -111,13 +111,6 @@
   box-shadow: 0 0 12px #facc1566;
 }
 
-.multiplier-reel__status {
-  min-height: 16px;
-  margin-top: 6px;
-  color: #fef3c7;
-  font-size: 11px;
-}
-
 @keyframes multiplier-reel-spin {
   from { transform: translate3d(var(--start-offset), 0, 0); }
   to { transform: translate3d(var(--stop-offset), 0, 0); }
