@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import MultiplierReel from "./MultiplierReel.jsx";
 import SlotGrid from "./SlotGrid.jsx";
+import SlotSymbol from "./SlotSymbol.jsx";
+import "./Guardian.css";
 import { createMultiplierSpin } from "./multiplierReel.js";
 import {
   calculateWinWithHighlights, createGuaranteedWinGrid, createRandomGrid,
-  drawSpecialTarget, getRandomSymbol, GUARANTEED_COST, SPECIAL_SPINS,
+  drawSpecialTarget, getRandomSymbol, GUARANTEED_COST, SPECIAL_SPINS, WILD,
 } from "./gameRules.js";
 
 const BET_VALUES = [
@@ -292,7 +294,7 @@ export default function SlotMachine() {
 
   function runSpecialEventActive(state, currentGrid, round) {
     setSpecialEvent(state);
-    const isLocked = (symbol) => symbol === state.targetSymbol || symbol === "💎";
+    const isLocked = (symbol) => symbol === state.targetSymbol || symbol === WILD;
     const newGrid = currentGrid.map((row) =>
       row.map((symbol) => isLocked(symbol) ? symbol : getRandomSymbol())
     );
@@ -435,6 +437,7 @@ export default function SlotMachine() {
       {winOverlay.visible && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
           <div className="text-center animate-bounce">
+            <div aria-hidden="true" className="guardian is-roaring guardian-prize" />
             <div className="text-4xl md:text-6xl font-extrabold text-yellow-300 drop-shadow-[0_0_25px_rgba(250,204,21,0.9)] mb-4">
               {winOverlay.title}
             </div>
@@ -475,13 +478,20 @@ export default function SlotMachine() {
         </div>
       )}
 
-      <div className={`min-h-screen flex items-center justify-center p-4 text-white ${bgClass}`}>
-        <div className={`w-full max-w-md rounded-2xl p-4 shadow-2xl border-2 ${cardBgClass}`}>
-          <h2 className="text-center text-2xl font-extrabold mb-3">
-            Fortune&apos;s Segalla
-          </h2>
+      <div className={`min-h-screen flex items-center justify-center p-2 sm:p-4 [@media(max-height:830px)]:py-1 text-white ${bgClass}`}>
+        <div className={`w-full max-w-md rounded-2xl p-3 sm:p-4 [@media(max-height:830px)]:py-2.5 shadow-2xl border-2 ${cardBgClass}`}>
+          <header className="guardian-header">
+            <div
+              role="img"
+              aria-label="Dragão de jade"
+              className={`guardian ${lastWin > 0 || specialEvent.active ? "is-roaring" : isSpinning ? "is-watching" : ""}`}
+            />
+            <h2 className="guardian-title">
+              <span>Fortune&apos;s</span> Segalla
+            </h2>
+          </header>
 
-          <div className="mx-auto mb-3 w-full max-w-[320px]">
+          <div className="mx-auto mb-2 w-full max-w-[clamp(248px,calc(85svh-330px),320px)]">
             <MultiplierReel
               reel={multiplierReel}
               multiplier={roundMultiplier}
@@ -489,7 +499,7 @@ export default function SlotMachine() {
             />
             <SlotGrid board={board} danger={dangerTheme} highlightedCells={highlightedCells} />
 
-            <div className="mt-3 flex items-center justify-center gap-3">
+            <div className="mt-2 flex items-center justify-center gap-3">
               <span className="text-xs text-yellow-100/80">Ganho Certo</span>
               <button
                 onClick={handleToggleGuaranteedWin}
@@ -507,10 +517,12 @@ export default function SlotMachine() {
             </div>
           </div>
 
-          <div className="mb-4 text-center">
+          <div className="mb-2 text-center">
             {isSpinning ? (
               <span className="inline-block px-3 py-1 rounded-full bg-blue-950/60 text-yellow-100 text-xs">
-                {isEventActive ? `Cartinha ${specialEvent.targetSymbol} · ${specialEvent.spinsLeft} giros` : "Girando…"}
+                {isEventActive ? (
+                  <>Cartinha <SlotSymbol symbol={specialEvent.targetSymbol} /> · {specialEvent.spinsLeft} giros</>
+                ) : "Girando…"}
               </span>
             ) : lastWin > 0 ? (
               <span className="inline-block px-3 py-1 rounded-full bg-yellow-300 text-purple-800 font-bold text-sm shadow-md">
@@ -564,7 +576,7 @@ export default function SlotMachine() {
             </div>
           </div>
 
-          <div className="mt-2 pt-3 pb-2 px-3 bg-gradient-to-t from-purple-900 to-blue-700 rounded-[40px] border border-pink-300 shadow-inner">
+          <div className="mt-2 pt-3 pb-2 px-3 bg-gradient-to-t from-purple-900 to-blue-700 rounded-[40px] border border-pink-300 shadow-inner [@media(max-height:720px)]:py-1">
             <div className="flex items-center justify-between">
               <button
                 onClick={handleToggleTurbo}
@@ -588,7 +600,7 @@ export default function SlotMachine() {
                 className="relative flex flex-col items-center -mt-4"
               >
                 <div
-                  className={`w-20 h-20 rounded-full flex items-center justify-center border-[3px] border-yellow-300 shadow-[0_0_18px_rgba(250,204,21,0.9)] bg-gradient-to-b from-yellow-400 to-yellow-700 ${
+                  className={`size-20 [@media(max-height:720px)]:size-16 rounded-full flex items-center justify-center border-[3px] border-yellow-300 shadow-[0_0_18px_rgba(250,204,21,0.9)] bg-gradient-to-b from-yellow-400 to-yellow-700 ${
                     (isSpinning && autoSpinRemaining === 0) || balance < effectiveBet
                       ? "opacity-60 cursor-not-allowed"
                       : "hover:scale-105 transition-transform"
@@ -620,7 +632,6 @@ export default function SlotMachine() {
             </div>
           </div>
 
-          <div className="mt-2 text-center text-[10px] text-gray-300"></div>
         </div>
       </div>
     </>

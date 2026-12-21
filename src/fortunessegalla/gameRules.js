@@ -1,5 +1,6 @@
 import { applyRoundMultiplier } from "./multiplierReel.js";
 
+export const WILD = "💎";
 export const SYMBOL_PRIZES = {
   "⭐": 0.2,
   "🍒": 0.5,
@@ -7,10 +8,9 @@ export const SYMBOL_PRIZES = {
   "🔔": 1,
   "🍀": 2,
   "🐉": 4,
-  "💎": 8,
+  [WILD]: 8,
 };
 
-const WILD = "💎";
 const SYMBOLS = Object.keys(SYMBOL_PRIZES);
 const REGULAR_SYMBOLS = SYMBOLS.filter((symbol) => symbol !== WILD);
 const LINES = [

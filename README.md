@@ -1,6 +1,6 @@
 
 Fortune’s Segalla é um jogo estilo tigrinho feito em React que simula uma máquina caça-níquel com:
-Símbolos especiais, incluindo WILD (💎).
+Sete símbolos com arte pré-renderizada em 3D, incluindo o dragão de jade com a inscrição WILD. O mascote reage aos giros, à cartinha e aos prêmios.
 Faixa animada com multiplicadores aleatórios (1x, 2x, 5x, 10x, 25x e 50x).
 Evento especial dramático com mudança de cor e spins lentos (soltou cartinhakksksksks).
 Sistema de AutoSpin com quantidades fixas de giros.
@@ -78,7 +78,6 @@ finishSpinWithPayout() – atualiza saldo, lastWin, overlays e agenda próximos 
 Próximos updates(talvez, to pensanndo ainda)
 Substituir o window.prompt do AutoSpin por um modal bonito com botões 10 / 30 / 80 / 1000.
 Adicionar sons para spin, evento especial e vitórias grandes.
-Adicionar algum mascote pro jogo
 Persistir balance em localStorage para manter o progresso entre sessões. (não sei se é vantagem isso ou nn)
 Adicionar painel de histórico de rodadas e estatísticas (RTP simulado, maior ganho etc.).
 Adiconar funções que simulam depósito e saque de ganhos.

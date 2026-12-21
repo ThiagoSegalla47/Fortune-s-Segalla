@@ -1,11 +1,13 @@
+import SlotSymbol from "./SlotSymbol.jsx";
+import { WILD } from "./gameRules.js";
 import "./SlotGrid.css";
 
 function Tile({ symbol, highlighted, locked, dropping, row }) {
   const style = highlighted ? "is-winning" : locked ? "is-locked" : "";
   return (
-    <div className={`slot-tile ${style} ${symbol === "💎" ? "is-wild" : ""}`}>
-      <span className={dropping ? "slot-replace" : ""} style={{ "--row": row }}>
-        {symbol}
+    <div className={`slot-tile ${style} ${symbol === WILD ? "is-wild" : ""}`}>
+      <span className={`slot-face ${dropping ? "slot-replace" : ""}`} style={{ "--row": row }}>
+        <SlotSymbol symbol={symbol} />
       </span>
     </div>
   );
@@ -36,7 +38,7 @@ export default function SlotGrid({ board, danger, highlightedCells }) {
               <div key={index} className="slot-page" aria-hidden={index !== 0}>
                 {page.map((row, r) => {
                   const old = previous?.[r][col];
-                  const locked = target && (old === target || old === "💎");
+                  const locked = target && (old === target || old === WILD);
                   return (
                     <Tile
                       key={r}
