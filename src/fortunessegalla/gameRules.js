@@ -62,17 +62,23 @@ export function calculateWinWithHighlights(grid, round, fullBonus = false) {
   const { baseBet, multiplier } = round;
   const cells = grid.flat();
   const winCells = new Set();
+  const winLines = [];
+  const bonus = fullBonus ? FULL_GRID_MULTIPLIER : 1;
   let payout = 0;
+  let paidCents = 0;
 
   for (const line of LINES) {
     const symbols = line.map((index) => cells[index]);
     const target = symbols.find((symbol) => symbol !== WILD) ?? WILD;
     if (symbols.every((symbol) => symbol === WILD || symbol === target)) {
       payout += baseBet * SYMBOL_PRIZES[target];
+      // Split the rounded total so the labels add up to the credited amount.
+      const totalCents = Math.round(applyRoundMultiplier(payout * bonus, multiplier) * 100);
+      winLines.push({ cells: line, amount: (totalCents - paidCents) / 100 });
+      paidCents = totalCents;
       line.forEach((cell) => winCells.add(`${Math.floor(cell / 3)}-${cell % 3}`));
     }
   }
 
-  if (fullBonus) payout *= FULL_GRID_MULTIPLIER;
-  return { payout: applyRoundMultiplier(payout, multiplier), winCells };
+  return { payout: paidCents / 100, winCells, winLines };
 }

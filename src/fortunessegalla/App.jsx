@@ -33,6 +33,7 @@ export default function SlotMachine() {
 
   const [autoSpinRemaining, setAutoSpinRemaining] = useState(0);
   const [highlightedCells, setHighlightedCells] = useState(() => new Set());
+  const [paylines, setPaylines] = useState(null);
 
   const [winOverlay, setWinOverlay] = useState({
     visible: false,
@@ -195,7 +196,8 @@ export default function SlotMachine() {
       id: last.id + 1, previous: last.grid, grid, fillers, duration, target,
     }));
     timeoutRef.current = setTimeout(() => {
-      setBoard((last) => ({ id: last.id, grid }));
+      // Keep the landing delays stable while the final WILD finishes pulsing.
+      setBoard((last) => ({ id: last.id, grid, duration }));
       onSettled();
     }, duration);
   }
@@ -218,6 +220,7 @@ export default function SlotMachine() {
     spinningRef.current = true;
 
     setHighlightedCells(new Set());
+    setPaylines(null);
     setWinOverlay((prev) => ({ ...prev, visible: false }));
     setWinOverlayAmount(0);
     setRoundMultiplier(null);
@@ -314,7 +317,8 @@ export default function SlotMachine() {
 
   function finishSpinWithPayout(finalGrid, round, fullBonus = false) {
     const { spinCost } = round;
-    const { payout, winCells } = calculateWinWithHighlights(finalGrid, round, fullBonus);
+    const { payout, winCells, winLines } = calculateWinWithHighlights(finalGrid, round, fullBonus);
+    let autoDelay = turbo ? 150 : 700;
     setHighlightedCells(winCells);
     setLastWin(payout);
 
@@ -343,6 +347,10 @@ export default function SlotMachine() {
         setTimeout(() => {
           setWinOverlay((prev) => ({ ...prev, visible: false }));
         }, 2500);
+      } else {
+        const duration = turbo ? 850 : winLines.length > 1 ? 1100 : 1400;
+        setPaylines({ lines: winLines, duration });
+        autoDelay = duration * winLines.length;
       }
     }
 
@@ -353,7 +361,7 @@ export default function SlotMachine() {
       setAutoSpinRemaining((prev) => prev - 1);
       timeoutRef.current = setTimeout(() => {
         if (autoSpinRemainingRef.current > 0 && !spinningRef.current) spin();
-      }, turbo ? 150 : 700);
+      }, autoDelay);
     } else {
       setAutoSpinRemaining(0);
     }
@@ -497,7 +505,7 @@ export default function SlotMachine() {
               multiplier={roundMultiplier}
               isSpinning={isMultiplierSpinning}
             />
-            <SlotGrid board={board} danger={dangerTheme} highlightedCells={highlightedCells} />
+            <SlotGrid board={board} danger={dangerTheme} highlightedCells={highlightedCells} paylines={paylines} />
 
             <div className="mt-2 flex items-center justify-center gap-3">
               <span className="text-xs text-yellow-100/80">Ganho Certo</span>
